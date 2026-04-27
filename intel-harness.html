@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTEL — Research Intelligence Harness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #06080a;
+  --bg2:     #0c1014;
+  --bg3:     #131820;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text:    #e4e8ed;
+  --text2:   #7e8896;
+  --text3:   #404855;
+  --amber:   #e8a020;
+  --amber2:  #ffc555;
+  --teal:    #2dd4bf;
+  --blue:    #60a5fa;
+  --purple:  #a78bfa;
+  --red:     #f87171;
+  --green:   #4ade80;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(6,8,10,0.95);
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.logo-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: var(--text3);
+  margin-top: 3px;
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.cmd-input {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.2s;
+  flex: 1;
+  min-width: 0;
+}
+.cmd-input:focus { border-color: var(--amber); }
+.cmd-input::placeholder { color: var(--text3); }
+
+.cmd-select {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.run-btn {
+  background: var(--amber);
+  color: #000;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, transform 0.1s;
+  white-space: nowrap;
+}
+.run-btn:hover { background: var(--amber2); }
+.run-btn:active { transform: scale(0.97); }
+.run-btn:disabled { background: var(--text3); color: var(--bg); cursor: not-allowed; }
+
+/* ── Progress ────────────────────────────────────────────── */
+.progress-bar { height: 2px; background: var(--bg2); flex-shrink: 0; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--teal));
+  transition: width 0.6s ease;
+  width: 0%;
+}
+
+/* ── Layout ──────────────────────────────────────────────── */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Agent Panel (left) ──────────────────────────────────── */
+.agent-panel {
+  width: 300px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(12,16,20,0.5);
+}
+
+.panel-header {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--text3);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.panel-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text3);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.panel-dot.active { background: var(--green); box-shadow: 0 0 8px rgba(74,222,128,0.6); }
+
+/* ── Agent Cards ─────────────────────────────────────────── */
+.agents-list {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.agent-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transition: border-color 0.25s, background 0.25s;
+}
+.agent-card.active  { border-color: var(--a-color); background: rgba(255,255,255,0.02); }
+.agent-card.done    { border-color: rgba(45,212,191,0.25); }
+
+.agent-icon {
+  width: 26px; height: 26px;
+  border-radius: 5px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 500;
+  color: var(--a-color);
+  flex-shrink: 0;
+}
+
+.agent-info { flex: 1; min-width: 0; }
+.agent-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 11.5px; color: var(--text); }
+.agent-status { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--text3); margin-top: 1px; }
+
+.agent-badge {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: transparent;
+}
+.agent-badge.spinning { border-top-color: var(--a-color); animation: spin 0.9s linear infinite; }
+.agent-badge.done { background: rgba(45,212,191,0.15); border-color: var(--teal); color: var(--teal); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+/* ── Activity Log ────────────────────────────────────────── */
+.activity-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.log-entry {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  line-height: 1.65;
+  padding: 3px 6px;
+  border-radius: 3px;
+  animation: fadeIn 0.18s ease;
+}
+.log-entry .ts   { color: var(--text3); margin-right: 5px; }
+.log-entry .pfx  { margin-right: 5px; }
+.log-entry.info       { color: var(--text2); }
+.log-entry.supervisor { color: var(--amber); }
+.log-entry.search     { color: var(--blue); }
+.log-entry.analyst    { color: var(--purple); }
+.log-entry.writer     { color: var(--teal); }
+.log-entry.success    { color: var(--green); }
+.log-entry.error      { color: var(--red); }
+
+/* ── Saved reports ───────────────────────────────────────── */
+.saved-section { padding: 10px; border-top: 1px solid var(--border); flex-shrink: 0; }
+.saved-label   { font-family: 'JetBrains Mono', monospace; font-size: 8.5px; letter-spacing: 0.18em; color: var(--text3); text-transform: uppercase; margin-bottom: 5px; }
+.saved-item {
+  font-size: 11px;
+  color: var(--text2);
+  padding: 5px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s, color 0.15s;
+}
+.saved-item:hover { background: var(--bg3); color: var(--amber); }
+
+/* ── Report Panel (right) ────────────────────────────────── */
+.report-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.report-toolbar {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.report-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text2);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-track { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+.stage-pip {
+  width: 22px; height: 3px;
+  border-radius: 2px;
+  background: var(--bg3);
+  border: none;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.stage-pip.active { background: var(--amber); box-shadow: 0 0 5px var(--amber); }
+.stage-pip.done   { background: var(--teal); }
+
+.action-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  color: var(--text2);
+  background: transparent;
+  border: 1px solid var(--border2);
+  padding: 5px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+.action-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ── Report Content ──────────────────────────────────────── */
+.report-content { flex: 1; overflow-y: auto; padding: 32px 44px; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 14px;
+  text-align: center;
+}
+.empty-glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 36px;
+  color: var(--text3);
+  animation: pulse 3s ease infinite;
+}
+.empty-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 19px; color: var(--text2); }
+.empty-sub   { font-size: 13px; color: var(--text3); max-width: 280px; line-height: 1.65; }
+
+/* ── Report Markdown Styles ──────────────────────────────── */
+.report-meta {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.meta-item { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text3); letter-spacing: 0.12em; }
+.meta-item span { color: var(--text2); display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: 0; }
+
+.report-body h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 27px;
+  color: var(--text);
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+.report-body h2 {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 9.5px;
+  color: var(--amber);
+  margin-top: 30px;
+  margin-bottom: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.report-body h3 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--text);
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+.report-body p   { color: var(--text2); line-height: 1.78; margin-bottom: 11px; font-size: 13.5px; }
+.report-body ul, .report-body ol { color: var(--text2); padding-left: 18px; margin-bottom: 11px; }
+.report-body li  { line-height: 1.7; margin-bottom: 4px; font-size: 13.5px; }
+.report-body strong { color: var(--text); font-weight: 500; }
+.report-body em     { color: var(--teal); font-style: normal; }
+.report-body blockquote {
+  border-left: 2px solid var(--amber);
+  padding: 6px 14px;
+  margin: 14px 0;
+  color: var(--text2);
+  font-style: italic;
+  background: rgba(232,160,32,0.04);
+  border-radius: 0 4px 4px 0;
+}
+.report-body code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  background: var(--bg3);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--teal);
+}
+.report-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Header / Command Bar -->
+<header class="header">
+  <div>
+    <div class="logo">INTEL</div>
+    <div class="logo-sub">COMPETITIVE INTELLIGENCE HARNESS v1.0</div>
+  </div>
+  <div class="command-bar">
+    <input id="companyInput" class="cmd-input" type="text"
+      placeholder="Target company or topic (e.g. OpenAI, electric vehicles, Stripe...)"/>
+    <select id="focusSelect" class="cmd-select">
+      <option value="general">General Intelligence</option>
+      <option value="competitors">Competitor Analysis</option>
+      <option value="market">Market Positioning</option>
+      <option value="technology">Technology & Product</option>
+      <option value="financial">Financial & Growth</option>
+    </select>
+    <button id="runBtn" class="run-btn" onclick="runIntelligence()">RUN SWEEP →</button>
+  </div>
+</header>
+
+<div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+
+<div class="main">
+
+  <!-- Left: Agent Panel -->
+  <div class="agent-panel">
+    <div class="panel-header">
+      <div id="panelDot" class="panel-dot"></div>
+      AGENT HARNESS
+    </div>
+
+    <!-- Agent Cards -->
+    <div class="agents-list">
+      <div class="agent-card" id="card-supervisor" style="--a-color:#e8a020">
+        <div class="agent-icon" style="color:#e8a020">SUP</div>
+        <div class="agent-info">
+          <div class="agent-name">Supervisor</div>
+          <div class="agent-status" id="st-supervisor">idle — awaiting task</div>
+        </div>
+        <div class="agent-badge" id="badge-supervisor"></div>
+      </div>
+
+      <div class="agent-card" id="card-search" style="--a-color:#60a5fa">
+        <div class="agent-icon" style="color:#60a5fa">SRC</div>
+        <div class="agent-info">
+          <div class="agent-name">Web Search Agent</div>
+          <div class="agent-status" id="st-search">idle — awaiting dispatch</div>
+        </div>
+        <div class="agent-badge" id="badge-search"></div>
+      </div>
+
+      <div class="agent-card" id="card-analyst" style="--a-color:#a78bfa">
+        <div class="agent-icon" style="color:#a78bfa">ANL</div>
+        <div class="agent-info">
+          <div class="agent-name">Analyst Agent</div>
+          <div class="agent-status" id="st-analyst">idle — awaiting data</div>
+        </div>
+        <div class="agent-badge" id="badge-analyst"></div>
+      </div>
+
+      <div class="agent-card" id="card-writer" style="--a-color:#2dd4bf">
+        <div class="agent-icon" style="color:#2dd4bf">WRT</div>
+        <div class="agent-info">
+          <div class="agent-name">Writer Agent</div>
+          <div class="agent-status" id="st-writer">idle — awaiting analysis</div>
+        </div>
+        <div class="agent-badge" id="badge-writer"></div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div id="activityLog" class="activity-log">
+      <div class="log-entry info"><span class="ts">00:00</span><span class="pfx">→</span>Harness ready. Enter a target and run sweep.</div>
+    </div>
+
+    <!-- Saved Reports -->
+    <div class="saved-section" id="savedSection" style="display:none">
+      <div class="saved-label">Saved Reports</div>
+      <div id="savedList"></div>
+    </div>
+  </div>
+
+  <!-- Right: Report Panel -->
+  <div class="report-panel">
+    <div class="report-toolbar">
+      <div class="report-title" id="reportTitle">No report loaded</div>
+      <div class="stage-track">
+        <div class="stage-pip" id="pip1" title="Supervisor"></div>
+        <div class="stage-pip" id="pip2" title="Web Search"></div>
+        <div class="stage-pip" id="pip3" title="Analyst"></div>
+        <div class="stage-pip" id="pip4" title="Writer"></div>
+      </div>
+      <button class="action-btn" id="saveBtn" style="display:none" onclick="saveReport()">[ save ]</button>
+      <button class="action-btn" id="exportBtn" style="display:none" onclick="exportReport()">[ export .md ]</button>
+    </div>
+
+    <div class="report-content" id="reportContent">
+      <div class="empty-state">
+        <div class="empty-glyph">◈</div>
+        <div class="empty-title">Intelligence Ready</div>
+        <div class="empty-sub">Enter a target company or topic, choose a research focus, and hit RUN SWEEP.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let currentReport = null;
+let startTime     = null;
+
+// ═══════════════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════════════
+function ts() {
+  if (!startTime) return '00:00';
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function log(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  const prefix = { supervisor: '[SUP]', search: '[SRC]', analyst: '[ANL]', writer: '[WRT]', success: '[OK]', error: '[ERR]' }[type] || '→';
+  el.innerHTML = `<span class="ts">${ts()}</span><span class="pfx">${prefix}</span>${msg}`;
+  const logEl = document.getElementById('activityLog');
+  logEl.appendChild(el);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setAgent(name, state, statusText) {
+  const card  = document.getElementById(`card-${name}`);
+  const badge = document.getElementById(`badge-${name}`);
+  const st    = document.getElementById(`st-${name}`);
+
+  card.className  = `agent-card${state === 'active' ? ' active' : state === 'done' ? ' done' : ''}`;
+  badge.className = `agent-badge${state === 'active' ? ' spinning' : state === 'done' ? ' done' : ''}`;
+  badge.textContent = state === 'done' ? '✓' : '';
+  if (statusText) st.textContent = statusText;
+}
+
+function setPip(n, state) {
+  const pip = document.getElementById(`pip${n}`);
+  pip.className = `stage-pip ${state}`;
+}
+
+function setProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function resetAgents() {
+  ['supervisor', 'search', 'analyst', 'writer'].forEach(a => setAgent(a, 'idle', 'idle — awaiting task'));
+  [1, 2, 3, 4].forEach(n => setPip(n, ''));
+}
+
+function extractText(data) {
+  return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  API LAYER
+// ═══════════════════════════════════════════════════════════
+async function callClaude(payload) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, ...payload })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function callClaudeWithSearch(payload) {
+  return callClaude({
+    tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+    ...payload
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AGENT: SUPERVISOR — plans research queries
+// ═══════════════════════════════════════════════════════════
+async function agentSupervisor(company, focus) {
+  setAgent('supervisor', 'active', 'planning research...');
+  setPip(1, 'active');
+  log(`Target locked: "${company}"`, 'supervisor');
+  log(`Focus: ${focus}`, 'supervisor');
+
+  const focusMap = {
+    general:     'broad competitive intelligence and market overview',
+    competitors: 'competitor landscape, market share, and rivalry dynamics',
+    market:      'market positioning, brand perception, and go-to-market strategy',
+    technology:  'technology stack, product features, R&D, and innovation pipeline',
+    financial:   'financial performance, funding history, growth metrics, and valuation'
+  };
+
+  const data = await callClaude({
+    system: `You are a senior research supervisor for a competitive intelligence firm.
+Your task: generate a focused research plan for a given target.
+Respond with ONLY a valid JSON object — no markdown fences, no explanation:
+{"title":"<concise report title>","queries":["<web search query 1>","<web search query 2>","<web search query 3>","<web search query 4>"]}
+Make each query specific, distinct, and optimised for web search. Cover different intelligence dimensions.`,
+    messages: [{ role: 'user', content: `Target: ${company}\nIntelligence focus: ${focusMap[focus]}\nGenerate the research plan.` }]
+  });
+
+  const raw  = extractText(data).replace(/```json|```/g, '').trim();
+  const plan = JSON.parse(raw);
+  log(`Research plan: "${plan.title}"`, 'supervisor');
+  log(`Dispatching ${plan.queries.length} search tasks to SRC`, 'supervisor');
+  setAgent('supervisor', 'done', 'plan dispatched ✓');
+  setPip(1, 'done');
+  return plan;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AGENT: WEB SEARCH — executes each query
+// ═══════════════════════════════════════════════════════════
+async function agentSearch(query, idx, total) {
+  log(`[${idx}/${total}] ${query.length > 62 ? query.slice(0, 62) + '…' : query}`, 'search');
+  const data = await callClaudeWithSearch({
+    system: `You are a web research agent. Use the web_search tool to research the given query.
+Extract and summarise all relevant facts, data points, quotes, and insights you find.
+Be thorough and specific — cite any notable numbers, names, or dates you encounter.`,
+    messages: [{ role: 'user', content: query }]
+  });
+  const text = extractText(data);
+  log(`[${idx}/${total}] ✓ ${text.split(' ').length} words gathered`, 'search');
+  return { query, result: text };
+}
+
+async function agentSearchAll(queries) {
+  setAgent('search', 'active', `running ${queries.length} searches...`);
+  setPip(2, 'active');
+  const results = [];
+  for (let i = 0; i < queries.length; i++) {
+    const r = await agentSearch(queries[i], i + 1, queries.length);
+    results.push(r);
+    setAgent('search', 'active', `${i + 1} / ${queries.length} complete`);
+  }
+  log(`All search tasks complete`, 'success');
+  setAgent('search', 'done', `${queries.length} searches complete ✓`);
+  setPip(2, 'done');
+  return results;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AGENT: ANALYST — synthesises insights
+// ═══════════════════════════════════════════════════════════
+async function agentAnalyst(company, focus, results) {
+  setAgent('analyst', 'active', 'extracting insights...');
+  setPip(3, 'active');
+  log(`Synthesising ${results.length} data streams`, 'analyst');
+
+  const block = results.map((r, i) => `### Query ${i + 1}: ${r.query}\n${r.result}`).join('\n\n---\n\n');
+
+  const data = await callClaude({
+    system: `You are a senior competitive intelligence analyst.
+Analyse the research data provided and extract structured insights. Cover:
+- Overall market position and competitive standing
+- Recent strategic moves, news, and signals
+- Core strengths and key vulnerabilities
+- Notable metrics, data points, or quotes
+- Technology and product observations (if relevant)
+- Investor/financial signals (if relevant)
+Be specific. Reference actual findings. This output feeds the report writer.`,
+    messages: [{ role: 'user', content: `Company: ${company}\nFocus: ${focus}\n\nResearch Data:\n${block}\n\nExtract structured intelligence.` }]
+  });
+
+  const analysis = extractText(data);
+  log(`Analysis complete — ${analysis.split(' ').length} words`, 'analyst');
+  setAgent('analyst', 'done', 'insights extracted ✓');
+  setPip(3, 'done');
+  return analysis;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AGENT: WRITER — composes the briefing
+// ═══════════════════════════════════════════════════════════
+async function agentWriter(company, focus, analysis, title) {
+  setAgent('writer', 'active', 'composing briefing...');
+  setPip(4, 'active');
+  log(`Composing intelligence briefing`, 'writer');
+
+  const data = await callClaude({
+    system: `You are an elite intelligence report writer.
+Write a polished, executive-grade competitive intelligence briefing in Markdown.
+Use this exact structure:
+
+# [Report Title]
+
+## Executive Summary
+2–3 sentences. The single most important insight first.
+
+## Market Position
+Current standing, competitive moat, and positioning.
+
+## Key Intelligence Signals
+Bullet list of the 5–7 most critical recent developments or signals.
+
+## Competitive Landscape
+Key rivals, how they compare, and market dynamics.
+
+## Strengths & Vulnerabilities
+What gives them edge. Where they are exposed.
+
+## Strategic Implications
+What decision-makers should watch or act on.
+
+## Key Data Points
+A tight list of notable metrics, statistics, or quotes.
+
+Rules: use **bold** for critical items. Write for a senior executive audience.
+Be specific and data-driven. Avoid generic filler. Every sentence must add value.`,
+    messages: [{ role: 'user', content: `Title: ${title}\nCompany: ${company}\nFocus: ${focus}\n\nAnalysis:\n${analysis}\n\nWrite the briefing now.` }]
+  });
+
+  const report = extractText(data);
+  log(`Briefing complete — ${report.split('\n').length} lines`, 'writer');
+  log(`Intelligence report ready`, 'success');
+  setAgent('writer', 'done', 'briefing complete ✓');
+  setPip(4, 'done');
+  return report;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ORCHESTRATOR
+// ═══════════════════════════════════════════════════════════
+async function runIntelligence() {
+  const company = document.getElementById('companyInput').value.trim();
+  const focus   = document.getElementById('focusSelect').value;
+  if (!company) { document.getElementById('companyInput').focus(); return; }
+
+  startTime = Date.now();
+
+  // Reset
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('panelDot').classList.add('active');
+  document.getElementById('activityLog').innerHTML = '';
+  document.getElementById('saveBtn').style.display  = 'none';
+  document.getElementById('exportBtn').style.display = 'none';
+  document.getElementById('reportTitle').textContent = `Sweeping "${company}"…`;
+  resetAgents();
+  setProgress(5);
+
+  document.getElementById('reportContent').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-glyph" style="animation:spin 1.8s linear infinite">◈</div>
+      <div class="empty-title">Sweep in progress…</div>
+      <div class="empty-sub">4-agent harness is gathering and synthesising intelligence.</div>
+    </div>`;
+
+  log(`Initiating sweep — target: ${company}`, 'info');
+  log(`Research focus: ${focus}`, 'info');
+
+  try {
+    const plan    = await agentSupervisor(company, focus);
+    setProgress(18);
+
+    const results = await agentSearchAll(plan.queries);
+    setProgress(52);
+
+    const analysis = await agentAnalyst(company, focus, results);
+    setProgress(74);
+
+    const report = await agentWriter(company, focus, analysis, plan.title);
+    setProgress(100);
+
+    currentReport = {
+      title: plan.title, company, focus, report,
+      timestamp: new Date().toISOString(),
+      elapsed: Math.round((Date.now() - startTime) / 1000)
+    };
+    renderReport(currentReport);
+
+    document.getElementById('panelDot').classList.remove('active');
+    document.getElementById('saveBtn').style.display  = '';
+    document.getElementById('exportBtn').style.display = '';
+
+  } catch (err) {
+    log(`Fatal error: ${err.message}`, 'error');
+    document.getElementById('reportContent').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-title" style="color:var(--red)">Sweep failed</div>
+        <div class="empty-sub" style="color:var(--red)">${err.message}</div>
+      </div>`;
+    document.getElementById('panelDot').classList.remove('active');
+    setProgress(0);
+  }
+
+  document.getElementById('runBtn').disabled = false;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════
+function renderReport(r) {
+  document.getElementById('reportTitle').textContent = r.title;
+  const html = typeof marked !== 'undefined' ? marked.parse(r.report) : r.report.replace(/\n/g, '<br>');
+  document.getElementById('reportContent').innerHTML = `
+    <div class="report-meta">
+      <div class="meta-item">TARGET<span>${r.company}</span></div>
+      <div class="meta-item">FOCUS<span>${r.focus}</span></div>
+      <div class="meta-item">GENERATED<span>${new Date(r.timestamp).toLocaleTimeString()}</span></div>
+      <div class="meta-item">ELAPSED<span>${r.elapsed}s</span></div>
+    </div>
+    <div class="report-body">${html}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════════════════════
+async function saveReport() {
+  if (!currentReport) return;
+  try {
+    await window.storage.set(`report-${Date.now()}`, JSON.stringify(currentReport));
+    log('Report saved to storage', 'success');
+    await loadSaved();
+  } catch (e) {
+    log('Save unavailable: ' + e.message, 'error');
+  }
+}
+
+async function loadSaved() {
+  try {
+    const result = await window.storage.list('report-');
+    if (!result?.keys?.length) return;
+    const section = document.getElementById('savedSection');
+    const list    = document.getElementById('savedList');
+    section.style.display = '';
+    list.innerHTML = '';
+    for (const key of result.keys.slice(-6).reverse()) {
+      try {
+        const item = await window.storage.get(key);
+        if (!item) continue;
+        const d   = JSON.parse(item.value);
+        const el  = document.createElement('div');
+        el.className = 'saved-item';
+        el.textContent = `◈  ${d.company} — ${d.focus}`;
+        el.onclick = () => {
+          currentReport = d;
+          renderReport(d);
+          [1,2,3,4].forEach(n => setPip(n, 'done'));
+          document.getElementById('saveBtn').style.display  = '';
+          document.getElementById('exportBtn').style.display = '';
+        };
+        list.appendChild(el);
+      } catch {}
+    }
+  } catch {}
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════════
+function exportReport() {
+  if (!currentReport) return;
+  const blob = new Blob([currentReport.report], { type: 'text/markdown' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `intel-${currentReport.company.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.md`;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+document.getElementById('companyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runIntelligence();
+});
+loadSaved();
+</script>
+</body>
+</html>
